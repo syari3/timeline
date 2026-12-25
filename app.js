@@ -47,7 +47,7 @@ function yearText(e){return e.dateLabel|| (Number(e.year)<0?"紀元前"+Math.abs
 function axisTicks(min,max){const candidates=[-10000,-5000,-3000,-2000,-1000,-500,-300,-100,0,100,200,300,500,700,1000,1200,1400,1600,1700,1800,1900,1950,2000,2020];return candidates.filter(y=>y>=min&&y<=max)}
 function position(year,minC,maxC,width){return LEFT_PAD+(coord(Number(year))-minC)/(maxC-minC)*width}
 // 定数をスリムなカードサイズに合わせる
-const CARD_W = 72, CARD_H = 156, GAP = 7, LEFT_PAD = 74, RIGHT_PAD = 90, BASE_WIDTH = 3000;
+const CARD_W = 58, CARD_H = 190, GAP = 8, LEFT_PAD = 74, RIGHT_PAD = 90, BASE_WIDTH = 3000;
 let selectedEventId = null;
 
 // 詳細パネルをHTMLに自動挿入する（index.htmlを編集しなくても動くように）
