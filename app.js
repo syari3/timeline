@@ -47,61 +47,130 @@ function filtered(){const q=search.value.trim().toLocaleLowerCase();return all()
 function yearText(e){return e.dateLabel|| (Number(e.year)<0?"紀元前"+Math.abs(Number(e.year))+"年":e.year+"年")}
 function axisTicks(min,max){const candidates=[-10000,-5000,-3000,-2000,-1000,-500,-300,-100,0,100,200,300,500,700,1000,1200,1400,1600,1700,1800,1900,1950,2000,2020];return candidates.filter(y=>y>=min&&y<=max)}
 function position(year,minC,maxC,width){return LEFT_PAD+(coord(Number(year))-minC)/(maxC-minC)*width}
-function render(){
- const events=filtered();count.textContent=events.length+" 件";empty.hidden=events.length!==0;
- if(!events.length){axis.innerHTML="";lanesEl.innerHTML="";canvas.style.width="100%";return}
- const years=events.map(e=>Number(e.year)),min=Math.min(...years),max=Math.max(...years);
- const minC=coord(min),maxC=coord(max===min?max+1:max),innerWidth=BASE_WIDTH*scale,width=innerWidth+LEFT_PAD+RIGHT_PAD;
- canvas.style.width=width+"px";
- const ticks=axisTicks(min,max);axis.innerHTML='<div class="axis-line"></div>'+ticks.map(y=>'<div class="axis-tick" style="left:'+position(y,minC,maxC,innerWidth)+'px"><i></i><span>'+(y<0?"紀元前"+Math.abs(y):y===0?"紀元":y)+"</span></div>").join("");
- const groups=[...new Set(events.map(e=>e.region||"その他"))].sort((a,b)=>{const order={"日本":0,"世界":1,"その他":2};return (order[a]??3)-(order[b]??3)||a.localeCompare(b,"ja")});
- const TRACKS=3,TRACK_H=100,LANE_PAD=10,CLUSTER_GAP=10;
- lanesEl.innerHTML=groups.map(group=>{
-   const items=events.filter(e=>(e.region||"その他")===group).sort((a,b)=>Number(a.year)-Number(b.year));
-   const tracks=Array.from({length:TRACKS},()=>({end:LEFT_PAD,clusters:[]}));
-   for(const e of items){
-     const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-CARD_W,x-CARD_W/2));
-     let row=tracks.findIndex(t=>left>=t.end+CLUSTER_GAP);
-     if(row>=0){
-       tracks[row].clusters.push({left,events:[e]});
-       tracks[row].end=left+CARD_W;
-     }else{
-       // If all three rows are occupied, fold the event into the nearest existing cluster.
-       let best=null,bestDistance=Infinity;
-       tracks.forEach((track,r)=>track.clusters.forEach(cluster=>{
-         const distance=Math.abs(cluster.left-left);
-         if(distance<bestDistance){bestDistance=distance;best={track,cluster,row:r}}
-       }));
-       if(best && bestDistance<=CARD_W+CLUSTER_GAP)best.cluster.events.push(e);
-       else {
-         const rowWithMostRoom=tracks.reduce((bestRow,t,r)=>t.end<tracks[bestRow].end?r:bestRow,0);
-         const target=tracks[rowWithMostRoom];
-         if(left>=target.end+CLUSTER_GAP){target.clusters.push({left,events:[e]});target.end=left+CARD_W}
-         else if(best)best.cluster.events.push(e);
-         else {target.clusters.push({left,events:[e]});target.end=left+CARD_W}
-       }
-     }
-   }
-   const cards=tracks.flatMap((track,row)=>track.clusters.map(cluster=>{
-     const list=cluster.events;
-     const first=list[0],hidden=list.slice(1);
-     const date=mode==="blank-year"?"年代は？":yearText(first);
-     const title=mode==="blank-title"?"この出来事は？":first.title;
-     const extra=hidden.length?'<div class="cluster-extra" hidden>'+hidden.map(e=>'<div class="cluster-event"><span class="cluster-date">'+(mode==="blank-year"?"年代は？":esc(yearText(e)))+'</span><strong class="cluster-title">'+(mode==="blank-title"?"この出来事は？":esc(e.title))+'</strong>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+(mode!=="normal"?'<button class="reveal-event" type="button" data-title="'+esc(e.title)+'" data-date="'+esc(yearText(e))+'">答えを見る</button>':"")+'</div>').join("")+'</div><button class="cluster-toggle" type="button" aria-expanded="false">ほか '+hidden.length+' 件を表示</button>':"";
-     return '<article class="event-card'+(hidden.length?" has-cluster":"")+'" style="left:'+cluster.left+'px;top:'+(LANE_PAD+row*TRACK_H)+'px"><div class="event-date">'+esc(date)+'</div><h4 class="event-title">'+esc(title)+'</h4>'+(first.description&&mode!=="blank-title"?'<p class="event-description">'+esc(first.description)+'</p>':"")+'<div class="event-meta">'+(first.period?'<span class="tag period-tag">'+esc(first.period)+'</span>':"")+(first.category?'<span class="tag">'+esc(first.category)+'</span>':"")+'</div>'+(mode!=="normal"?'<button class="reveal-event" type="button" data-title="'+esc(first.title)+'" data-date="'+esc(yearText(first))+'">答えを見る</button>':"")+extra+'</article>';
-   })).join("");
-   return '<section class="lane compact-lane" style="height:'+(LANE_PAD*2+TRACKS*TRACK_H)+'px"><h3 class="lane-label">'+esc(group)+'</h3><div class="lane-rule"></div>'+cards+'</section>';
- }).join("");
- lanesEl.querySelectorAll(".reveal-event").forEach(button=>button.addEventListener("click",()=>{
-   const card=button.closest(".event-card,.cluster-event");
-   if(mode==="blank-title"){const title=card.querySelector(".event-title,.cluster-title");if(title)title.textContent=button.dataset.title}
-   else{const date=card.querySelector(".event-date,.cluster-date");if(date)date.textContent=button.dataset.date}
-   button.remove();
- }));
- lanesEl.querySelectorAll(".cluster-toggle").forEach(button=>button.addEventListener("click",()=>{
-   const details=button.previousElementSibling,expanded=button.getAttribute("aria-expanded")==="true";
-   details.hidden=expanded;button.setAttribute("aria-expanded",String(!expanded));button.textContent=expanded?"ほか "+details.children.length+" 件を表示":"閉じる";
- }));
+// 定数をスリムなカードサイズに合わせる
+const CARD_W = 168, CARD_H = 58, GAP = 8, LEFT_PAD = 74, RIGHT_PAD = 90, BASE_WIDTH = 3000;
+let selectedEventId = null;
+
+// 詳細パネルをHTMLに自動挿入する（index.htmlを編集しなくても動くように）
+const detailPanel = document.createElement("div");
+detailPanel.className = "event-detail-panel";
+detailPanel.hidden = true;
+scrollArea.insertAdjacentElement("afterend", detailPanel);
+
+function showDetail(ev) {
+  selectedEventId = ev.id || ev.title + ev.year;
+  detailPanel.hidden = false;
+  detailPanel.innerHTML = `
+    <div>
+      <div class="detail-header">
+        <span class="detail-date">${esc(yearText(ev))}</span>
+        ${ev.region ? `<span class="tag">${esc(ev.region)}</span>` : ""}
+        ${ev.period ? `<span class="tag period-tag">${esc(ev.period)}</span>` : ""}
+        ${ev.category ? `<span class="tag">${esc(ev.category)}</span>` : ""}
+      </div>
+      <h3 class="detail-title">${esc(ev.title)}</h3>
+      <p class="detail-desc">${ev.description ? esc(ev.description) : "説明文は登録されていません。"}</p>
+    </div>
+    <button type="button" class="detail-close" id="close-detail">閉じる</button>
+  `;
+  detailPanel.querySelector("#close-detail").addEventListener("click", () => {
+    detailPanel.hidden = true;
+    selectedEventId = null;
+    lanesEl.querySelectorAll(".event-card.is-selected").forEach(el => el.classList.remove("is-selected"));
+  });
+}
+
+function render() {
+  const events = filtered();
+  count.textContent = events.length + " 件";
+  empty.hidden = events.length !== 0;
+  if (!events.length) {
+    axis.innerHTML = "";
+    lanesEl.innerHTML = "";
+    canvas.style.width = "100%";
+    detailPanel.hidden = true;
+    return;
+  }
+
+  const years = events.map(e => Number(e.year)), min = Math.min(...years), max = Math.max(...years);
+  const minC = coord(min), maxC = coord(max === min ? max + 1 : max), innerWidth = BASE_WIDTH * scale, width = innerWidth + LEFT_PAD + RIGHT_PAD;
+  canvas.style.width = width + "px";
+
+  const ticks = axisTicks(min, max);
+  axis.innerHTML = '<div class="axis-line"></div>' + ticks.map(y => '<div class="axis-tick" style="left:' + position(y, minC, maxC, innerWidth) + 'px"><i></i><span>' + (y < 0 ? "紀元前" + Math.abs(y) : y === 0 ? "紀元" : y) + "</span></div>").join("");
+
+  const groups = [...new Set(events.map(e => e.region || "その他"))].sort((a, b) => {
+    const order = { "日本": 0, "世界": 1, "その他": 2 };
+    return (order[a] ?? 3) - (order[b] ?? 3) || a.localeCompare(b, "ja");
+  });
+
+  const TRACK_H = CARD_H + 8, LANE_PAD = 12;
+
+  lanesEl.innerHTML = groups.map((group, gIdx) => {
+    const items = events.filter(e => (e.region || "その他") === group).sort((a, b) => Number(a.year) - Number(b.year));
+    const tracks = []; // 各段の右端座標（endX）を保持する配列
+    const placed = [];
+
+    for (const e of items) {
+      // カードの左端を正確な年代位置に合わせる（右端はみ出しのみ防止）
+      const x = position(e.year, minC, maxC, innerWidth);
+      const left = Math.max(LEFT_PAD, Math.min(width - RIGHT_PAD - CARD_W, x));
+
+      // 重ならない最初の段を探す
+      let row = tracks.findIndex(endX => left >= endX + GAP);
+      if (row === -1) {
+        row = tracks.length;
+        tracks.push(left + CARD_W);
+      } else {
+        tracks[row] = left + CARD_W;
+      }
+      placed.push({ event: e, left, row });
+    }
+
+    const rowCount = Math.max(1, tracks.length);
+    const cards = placed.map(({ event: e, left, row }, idx) => {
+      const uid = e.id || e.title + e.year;
+      const isHiddenMode = mode !== "normal";
+      const date = mode === "blank-year" ? "年代は？" : yearText(e);
+      const title = mode === "blank-title" ? "この出来事は？" : e.title;
+      const selectedClass = selectedEventId === uid ? " is-selected" : "";
+      const hiddenClass = isHiddenMode ? " is-hidden-answer" : "";
+
+      return `<article class="event-card${selectedClass}${hiddenClass}" data-group="${gIdx}" data-idx="${idx}" style="left:${left}px;top:${LANE_PAD + row * TRACK_H}px">
+        <div class="event-date">
+          <span>${esc(date)}</span>
+          ${isHiddenMode ? '<span class="reveal-badge">タップで表示</span>' : ""}
+        </div>
+        <h4 class="event-title">${esc(title)}</h4>
+      </article>`;
+    }).join("");
+
+    // 実際の段数に合わせてレーンの高さを自動調整
+    const laneHeight = LANE_PAD * 2 + rowCount * TRACK_H;
+    return `<section class="lane" style="height:${laneHeight}px"><h3 class="lane-label">${esc(group)}</h3><div class="lane-rule"></div>${cards}</section>`;
+  }).join("");
+
+  // カードクリック時の処理（学習モードなら答え表示、通常時は詳細パネル表示）
+  const groupedItems = groups.map(g => events.filter(e => (e.region || "その他") === g).sort((a, b) => Number(a.year) - Number(b.year)));
+  lanesEl.querySelectorAll(".event-card").forEach(card => {
+    card.addEventListener("click", () => {
+      const ev = groupedItems[Number(card.dataset.group)][Number(card.dataset.idx)];
+      if (!ev) return;
+
+      // 学習モードでまだ隠れている場合は、まずカード上の答えを開く
+      if (card.classList.contains("is-hidden-answer")) {
+        card.classList.remove("is-hidden-answer");
+        card.querySelector(".reveal-badge")?.remove();
+        if (mode === "blank-title") card.querySelector(".event-title").textContent = ev.title;
+        if (mode === "blank-year") card.querySelector(".event-date span").textContent = yearText(ev);
+      }
+
+      // 選択状態を更新して下に詳細を表示
+      lanesEl.querySelectorAll(".event-card.is-selected").forEach(el => el.classList.remove("is-selected"));
+      card.classList.add("is-selected");
+      showDetail(ev);
+    });
+  });
 }
 function setMode(next){mode=next;document.querySelectorAll(".mode-button").forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});render()}
 function setZoom(value){scale=Math.max(1,Math.min(3,Number(value)));zoom.value=String(scale);zoomLabel.textContent=Math.round(scale*100)+"%";render()}
