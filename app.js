@@ -1,7 +1,7 @@
 const DATA_URL="./data/events.json",KEY="history-timeline-user-events-v1";
 const $=s=>document.querySelector(s),scrollArea=$("#timeline-scroll"),canvas=$("#timeline-canvas"),axis=$("#axis"),lanesEl=$("#lanes"),search=$("#search"),period=$("#period-filter"),region=$("#region-filter"),count=$("#result-count"),empty=$("#empty-state"),zoom=$("#zoom"),zoomLabel=$("#zoom-label");
 let baseEvents=[],userEvents=[],mode="normal",scale=1.5;
-const CARD_W=210,CARD_H=104,GAP=14,LEFT_PAD=74,RIGHT_PAD=90,BASE_WIDTH=1900;
+const CARD_W=170,CARD_H=92,GAP=10,LEFT_PAD=74,RIGHT_PAD=90,BASE_WIDTH=3000;
 /* Drag navigation: mouse drag on desktop, two-finger swipe on touch screens. */
 let mouseDrag=null,touchDragX=null,suppressClickUntil=0;
 scrollArea.addEventListener("mousedown",ev=>{
@@ -34,7 +34,14 @@ scrollArea.addEventListener("click",ev=>{if(Date.now()<suppressClickUntil){ev.pr
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const all=()=>[...baseEvents,...userEvents].filter(e=>Number.isFinite(Number(e.year))&&e.title).sort((a,b)=>Number(a.year)-Number(b.year)||String(a.title).localeCompare(String(b.title),"ja"));
-const coord=y=>Math.sign(y)*Math.log1p(Math.abs(y)/80);
+// Compress ancient millennia and progressively expand later centuries.
+const coord=y=>{
+ y=Number(y);
+ if(y<0)return y*0.12;
+ if(y<1000)return y*0.5;
+ if(y<1700)return 500+(y-1000);
+ return 1200+(y-1700)*3;
+};
 function periods(){const values=[...new Set(all().map(e=>e.period).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));const old=period.value;period.innerHTML='<option value="">すべての時代</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");if(values.includes(old))period.value=old}
 function filtered(){const q=search.value.trim().toLocaleLowerCase();return all().filter(e=>(!q||[e.title,e.description,e.period,e.region,e.category].join(" ").toLocaleLowerCase().includes(q))&&(!period.value||e.period===period.value)&&(!region.value||e.region===region.value))}
 function yearText(e){return e.dateLabel|| (Number(e.year)<0?"紀元前"+Math.abs(Number(e.year))+"年":e.year+"年")}
@@ -48,16 +55,16 @@ function render(){
  canvas.style.width=width+"px";
  const ticks=axisTicks(min,max);axis.innerHTML='<div class="axis-line"></div>'+ticks.map(y=>'<div class="axis-tick" style="left:'+position(y,minC,maxC,innerWidth)+'px"><i></i><span>'+(y<0?"紀元前"+Math.abs(y):y===0?"紀元":y)+"</span></div>").join("");
  const groups=[...new Set(events.map(e=>e.region||"その他"))].sort((a,b)=>{const order={"日本":0,"世界":1,"その他":2};return (order[a]??3)-(order[b]??3)||a.localeCompare(b,"ja")});
- const TRACKS=3,TRACK_H=112,LANE_PAD=12,CLUSTER_GAP=12;
+ const TRACKS=3,TRACK_H=100,LANE_PAD=10,CLUSTER_GAP=10;
  lanesEl.innerHTML=groups.map(group=>{
    const items=events.filter(e=>(e.region||"その他")===group).sort((a,b)=>Number(a.year)-Number(b.year));
    const tracks=Array.from({length:TRACKS},()=>({end:LEFT_PAD,clusters:[]}));
    for(const e of items){
-     const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-190,x-95));
+     const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-CARD_W,x-CARD_W/2));
      let row=tracks.findIndex(t=>left>=t.end+CLUSTER_GAP);
      if(row>=0){
        tracks[row].clusters.push({left,events:[e]});
-       tracks[row].end=left+190;
+       tracks[row].end=left+CARD_W;
      }else{
        // If all three rows are occupied, fold the event into the nearest existing cluster.
        let best=null,bestDistance=Infinity;
@@ -65,8 +72,14 @@ function render(){
          const distance=Math.abs(cluster.left-left);
          if(distance<bestDistance){bestDistance=distance;best={track,cluster,row:r}}
        }));
-       if(best)best.cluster.events.push(e);
-       else {tracks[0].clusters.push({left,events:[e]});tracks[0].end=left+190}
+       if(best && bestDistance<=CARD_W+CLUSTER_GAP)best.cluster.events.push(e);
+       else {
+         const rowWithMostRoom=tracks.reduce((bestRow,t,r)=>t.end<tracks[bestRow].end?r:bestRow,0);
+         const target=tracks[rowWithMostRoom];
+         if(left>=target.end+CLUSTER_GAP){target.clusters.push({left,events:[e]});target.end=left+CARD_W}
+         else if(best)best.cluster.events.push(e);
+         else {target.clusters.push({left,events:[e]});target.end=left+CARD_W}
+       }
      }
    }
    const cards=tracks.flatMap((track,row)=>track.clusters.map(cluster=>{
