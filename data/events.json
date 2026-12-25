@@ -1,0 +1,233 @@
+[
+  {
+    "id": "evt-001",
+    "year": -400,
+    "dateLabel": "紀元前4世紀ごろ",
+    "title": "弥生時代に稲作や金属器が伝わる",
+    "description": "",
+    "period": "弥生時代",
+    "region": "日本",
+    "category": "社会・文化",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-002",
+    "year": 57,
+    "dateLabel": "57年",
+    "title": "奴国の王が漢に使いを送る",
+    "description": "",
+    "period": "弥生時代",
+    "region": "日本",
+    "category": "外交",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-003",
+    "year": 239,
+    "dateLabel": "239年",
+    "title": "卑弥呼が魏に使いを送る",
+    "description": "",
+    "period": "弥生時代",
+    "region": "日本",
+    "category": "外交",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-004",
+    "year": 604,
+    "dateLabel": "604年",
+    "title": "十七条の憲法",
+    "description": "",
+    "period": "飛鳥時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-005",
+    "year": 607,
+    "dateLabel": "607年",
+    "title": "小野妹子らが遣隋使として派遣される",
+    "description": "",
+    "period": "飛鳥時代",
+    "region": "日本",
+    "category": "外交",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-006",
+    "year": 645,
+    "dateLabel": "645年",
+    "title": "大化の改新が始まる",
+    "description": "",
+    "period": "飛鳥時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-007",
+    "year": 663,
+    "dateLabel": "663年",
+    "title": "白村江の戦い",
+    "description": "",
+    "period": "飛鳥時代",
+    "region": "日本",
+    "category": "外交・戦争",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-008",
+    "year": 701,
+    "dateLabel": "701年",
+    "title": "大宝律令が制定される",
+    "description": "",
+    "period": "飛鳥時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-009",
+    "year": 710,
+    "dateLabel": "710年",
+    "title": "平城京に遷都",
+    "description": "",
+    "period": "奈良時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-010",
+    "year": 743,
+    "dateLabel": "743年",
+    "title": "墾田永年私財法",
+    "description": "",
+    "period": "奈良時代",
+    "region": "日本",
+    "category": "政治・経済",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-011",
+    "year": 794,
+    "dateLabel": "794年",
+    "title": "平安京に遷都",
+    "description": "",
+    "period": "平安時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-012",
+    "year": 894,
+    "dateLabel": "894年",
+    "title": "遣唐使の派遣が停止される",
+    "description": "",
+    "period": "平安時代",
+    "region": "日本",
+    "category": "外交",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-013",
+    "year": 1192,
+    "dateLabel": "1192年",
+    "title": "源頼朝が征夷大将軍になる",
+    "description": "",
+    "period": "鎌倉時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-014",
+    "year": 1274,
+    "dateLabel": "1274年",
+    "title": "文永の役",
+    "description": "",
+    "period": "鎌倉時代",
+    "region": "日本",
+    "category": "外交・戦争",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-015",
+    "year": 1334,
+    "dateLabel": "1334年",
+    "title": "建武の新政",
+    "description": "",
+    "period": "室町時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-016",
+    "year": 1543,
+    "dateLabel": "1543年",
+    "title": "鉄砲伝来",
+    "description": "",
+    "period": "室町時代",
+    "region": "日本",
+    "category": "文化・技術",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-017",
+    "year": 1603,
+    "dateLabel": "1603年",
+    "title": "徳川家康が江戸幕府を開く",
+    "description": "",
+    "period": "江戸時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-018",
+    "year": 1789,
+    "dateLabel": "1789年",
+    "title": "フランス革命が始まる",
+    "description": "",
+    "period": "江戸時代",
+    "region": "世界",
+    "category": "政治・社会",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-019",
+    "year": 1868,
+    "dateLabel": "1868年（明治元年）",
+    "title": "明治政府が成立し、五箇条の御誓文が出される",
+    "description": "",
+    "period": "明治時代",
+    "region": "日本",
+    "category": "政治",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-020",
+    "year": 1945,
+    "dateLabel": "1945年（昭和20年）",
+    "title": "第二次世界大戦が終結する",
+    "description": "",
+    "period": "昭和時代",
+    "region": "世界",
+    "category": "外交・戦争",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  },
+  {
+    "id": "evt-021",
+    "year": 1964,
+    "dateLabel": "1964年（昭和39年）",
+    "title": "東海道新幹線が開通する",
+    "description": "",
+    "period": "昭和時代",
+    "region": "日本",
+    "category": "社会・技術",
+    "source": "https://hsee.hatenablog.com/entry/00"
+  }
+]
