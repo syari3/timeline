@@ -1,12 +1,40 @@
-const DATA_URL="./data/events.json",KEY="history-timeline-user-events-v1";let baseEvents=[],userEvents=[],mode="normal";
-const $=s=>document.querySelector(s),timeline=$("#timeline"),search=$("#search"),period=$("#period-filter"),region=$("#region-filter"),count=$("#result-count"),empty=$("#empty-state");
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const all=()=>[...baseEvents,...userEvents].sort((a,b)=>a.year-b.year||a.title.localeCompare(b.title,"ja"));
-function periods(){const ps=[...new Set(all().map(e=>e.period).filter(Boolean))];period.innerHTML='<option value="">すべての時代</option>'+ps.map(p=>'<option>'+esc(p)+'</option>').join("")}
-function filtered(){const q=search.value.trim().toLowerCase();return all().filter(e=>(!q||[e.title,e.description,e.period,e.region,e.category].join(" ").toLowerCase().includes(q))&&(!period.value||e.period===period.value)&&(!region.value||e.region===region.value))}
-function render(){const list=filtered();count.textContent=list.length+" 件";empty.hidden=!!list.length;timeline.innerHTML=list.map(e=>'<article class="event"><div class="event-date">'+(mode==="blank-year"?'<span class="answer">年代は？</span>':esc(e.dateLabel||e.year+"年"))+'</div><div class="event-card"><div class="event-main"><h3 class="event-title">'+(mode==="blank-title"?'<span class="answer">この出来事は？</span>':esc(e.title))+'</h3>'+(e.description&&mode!=="blank-title"?'<p class="event-description">'+esc(e.description)+'</p>':"")+'<div class="event-meta">'+(e.period?'<span class="tag event-period">'+esc(e.period)+'</span>':"")+(e.region?'<span class="tag">'+esc(e.region)+'</span>':"")+(e.category?'<span class="tag">'+esc(e.category)+'</span>':"")+'</div></div>'+(mode!=="normal"?'<button class="reveal-button" data-id="'+esc(e.id)+'">答えを見る</button>':"")+'</div></article>').join("");
-timeline.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>{const e=list.find(x=>x.id===b.dataset.id),card=b.closest(".event-card");if(mode==="blank-title"){card.querySelector(".event-title").textContent=e.title}else{card.querySelector(".event-date").textContent=e.dateLabel||e.year+"年"}b.remove()}))}
-document.querySelectorAll(".mode-button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;document.querySelectorAll(".mode-button").forEach(x=>x.classList.toggle("active",x===b));render()}));
-[search,period,region].forEach(x=>x.addEventListener("input",render));
+const DATA_URL="./data/events.json",KEY="history-timeline-user-events-v1";
+const $=s=>document.querySelector(s),scrollArea=$("#timeline-scroll"),canvas=$("#timeline-canvas"),axis=$("#axis"),lanesEl=$("#lanes"),search=$("#search"),period=$("#period-filter"),region=$("#region-filter"),count=$("#result-count"),empty=$("#empty-state"),zoom=$("#zoom"),zoomLabel=$("#zoom-label");
+let baseEvents=[],userEvents=[],mode="normal",scale=1.5;
+const CARD_W=210,CARD_H=104,GAP=14,LEFT_PAD=74,RIGHT_PAD=90,BASE_WIDTH=1900;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const all=()=>[...baseEvents,...userEvents].filter(e=>Number.isFinite(Number(e.year))&&e.title).sort((a,b)=>Number(a.year)-Number(b.year)||String(a.title).localeCompare(String(b.title),"ja"));
+const coord=y=>Math.sign(y)*Math.log1p(Math.abs(y)/80);
+function periods(){const values=[...new Set(all().map(e=>e.period).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));const old=period.value;period.innerHTML='<option value="">すべての時代</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");if(values.includes(old))period.value=old}
+function filtered(){const q=search.value.trim().toLocaleLowerCase();return all().filter(e=>(!q||[e.title,e.description,e.period,e.region,e.category].join(" ").toLocaleLowerCase().includes(q))&&(!period.value||e.period===period.value)&&(!region.value||e.region===region.value))}
+function yearText(e){return e.dateLabel|| (Number(e.year)<0?"紀元前"+Math.abs(Number(e.year))+"年":e.year+"年")}
+function axisTicks(min,max){const candidates=[-10000,-5000,-3000,-2000,-1000,-500,-300,-100,0,100,200,300,500,700,1000,1200,1400,1600,1700,1800,1900,1950,2000,2020];return candidates.filter(y=>y>=min&&y<=max)}
+function position(year,minC,maxC,width){return LEFT_PAD+(coord(Number(year))-minC)/(maxC-minC)*width}
+function render(){
+ const events=filtered();count.textContent=events.length+" 件";empty.hidden=events.length!==0;
+ if(!events.length){axis.innerHTML="";lanesEl.innerHTML="";canvas.style.width="100%";return}
+ const years=events.map(e=>Number(e.year)),min=Math.min(...years),max=Math.max(...years);
+ const minC=coord(min),maxC=coord(max===min?max+1:max),innerWidth=BASE_WIDTH*scale,width=innerWidth+LEFT_PAD+RIGHT_PAD;
+ canvas.style.width=width+"px";
+ const ticks=axisTicks(min,max);axis.innerHTML='<div class="axis-line"></div>'+ticks.map(y=>'<div class="axis-tick" style="left:'+position(y,minC,maxC,innerWidth)+'px"><i></i><span>'+(y<0?"紀元前"+Math.abs(y):y===0?"紀元":y)+"</span></div>").join("");
+ const groups=[...new Set(events.map(e=>e.region||"その他"))].sort((a,b)=>{const order={"日本":0,"世界":1,"その他":2};return (order[a]??3)-(order[b]??3)||a.localeCompare(b,"ja")});
+ lanesEl.innerHTML=groups.map(group=>{
+   const items=events.filter(e=>(e.region||"その他")===group).sort((a,b)=>Number(a.year)-Number(b.year));
+   const tracks=[];
+   const placed=items.map(e=>{const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-CARD_W,x-CARD_W/2));let row=tracks.findIndex(end=>left>=end+GAP);if(row<0)row=tracks.length;tracks[row]=left+CARD_W;return {e,left,row}});
+   const height=Math.max(1,tracks.length)* (CARD_H+18)+22;
+   return '<section class="lane" style="height:'+height+'px"><h3 class="lane-label">'+esc(group)+'</h3><div class="lane-rule"></div>'+placed.map(({e,left,row})=>'<article class="event-card" data-event-id="'+esc(e.id)+'" style="left:'+left+'px;top:'+(12+row*(CARD_H+18))+'px"><div class="event-date">'+(mode==="blank-year"?'<span class="answer">年代は？</span>':esc(yearText(e)))+'</div><h4 class="event-title">'+(mode==="blank-title"?'<span class="answer">この出来事は？</span>':esc(e.title))+'</h4>'+(e.description&&mode!=="blank-title"?'<p class="event-description">'+esc(e.description)+'</p>':"")+'<div class="event-meta">'+(e.period?'<span class="tag period-tag">'+esc(e.period)+'</span>':"")+(e.category?'<span class="tag">'+esc(e.category)+'</span>':"")+'</div>'+(mode!=="normal"?'<button class="reveal-button" type="button" data-reveal="'+esc(e.id)+'">答えを見る</button>':"")+'</article>').join("")+'</section>';
+ }).join("");
+ lanesEl.querySelectorAll("[data-reveal]").forEach(button=>button.addEventListener("click",()=>{const e=events.find(item=>item.id===button.dataset.reveal),card=button.closest(".event-card");if(!e)return;if(mode==="blank-title")card.querySelector(".event-title").textContent=e.title;else card.querySelector(".event-date").textContent=yearText(e);button.remove()}));
+}
+function setMode(next){mode=next;document.querySelectorAll(".mode-button").forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});render()}
+function setZoom(value){scale=Math.max(1,Math.min(3,Number(value)));zoom.value=String(scale);zoomLabel.textContent=Math.round(scale*100)+"%";render()}
+document.querySelectorAll(".mode-button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+[search,period,region].forEach(el=>el.addEventListener("input",render));
+zoom.addEventListener("input",()=>setZoom(zoom.value));
+$("#zoom-out").addEventListener("click",()=>setZoom(scale-.25));$("#zoom-in").addEventListener("click",()=>setZoom(scale+.25));
+$("#fit").addEventListener("click",()=>{setZoom(1);scrollArea.scrollTo({left:0,behavior:"smooth"})});
 $("#add-form").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget),year=Number(f.get("year")),title=String(f.get("title")).trim();if(!Number.isFinite(year)||!title)return;userEvents.push({id:"user-"+Date.now(),year,dateLabel:year<0?"紀元前"+Math.abs(year)+"年":year+"年",title,description:String(f.get("description")).trim(),period:String(f.get("period")).trim()||"時代未設定",region:String(f.get("region")),category:"自分で追加"});localStorage.setItem(KEY,JSON.stringify(userEvents));ev.currentTarget.reset();periods();render()});
-async function init(){try{const r=await fetch(DATA_URL);if(!r.ok)throw Error("data load failed");baseEvents=await r.json();try{userEvents=JSON.parse(localStorage.getItem(KEY)||"[]")}catch{userEvents=[]}periods();render()}catch(err){timeline.textContent="データを読み込めませんでした。ローカルサーバー経由で開いてください。";console.error(err)}}init();
+async function init(){try{const response=await fetch(DATA_URL);if(!response.ok)throw Error("data load failed");baseEvents=await response.json();try{const stored=JSON.parse(localStorage.getItem(KEY)||"[]");userEvents=Array.isArray(stored)?stored:[]}catch{userEvents=[]}periods();setZoom(1.5)}catch(error){timelineError();console.error(error)}}
+function timelineError(){lanesEl.textContent="年表データを読み込めませんでした。ローカルサーバー経由で開いてください。"}
+init();
