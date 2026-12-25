@@ -261,3 +261,91 @@
 @media(max-width:700px) {
   .event-card { width: 58px; height: 190px; }
 }
+
+
+/* 文字中心の縦書き年表：各レーンは最大2段、カード装飾をなくす */
+.event-card {
+  width: 42px;
+  height: 190px;
+  min-height: 190px;
+  padding: 5px 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-left: 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color .12s ease;
+}
+.event-card:hover {
+  transform: none;
+  box-shadow: none;
+  background: #f0f5ee;
+  z-index: 4;
+}
+.event-card.is-selected {
+  background: #eaf2e8;
+  outline: 1px solid #b8cbb7;
+  outline-offset: -1px;
+}
+.event-card.is-hidden-answer { background: #fcfaf2; }
+.event-date {
+  position: static;
+  flex: 0 0 12px;
+  width: 12px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #66836a;
+  font-size: 9px;
+  line-height: 1.25;
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  white-space: normal;
+  display: block;
+}
+.event-title {
+  position: static;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 22px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #304536;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+  word-break: break-all;
+}
+.reveal-badge {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: #efeadd;
+  color: #7d6b43;
+  font-size: 8px;
+  line-height: 1;
+  writing-mode: horizontal-tb;
+}
+.event-card.is-hidden-answer .event-title { color: #9a8a62; }
+@media(max-width:700px) {
+  .event-card { width: 42px; height: 190px; min-height: 190px; }
+}
