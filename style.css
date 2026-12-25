@@ -194,3 +194,70 @@
 @media(max-width:700px) {
   .event-card { width: 72px; height: 156px; }
 }
+
+
+/* 縦書き年表：年代・出来事名を縦方向に読み、時代の流れは左から右 */
+.timeline-canvas { padding-top: 82px; }
+.axis { height: 82px; }
+.axis-line { top: 37px; }
+.axis-tick { top: 12px; height: 62px; }
+.axis-tick span {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+.axis-tick i { margin-top: 2px; height: 7px; }
+.event-card {
+  width: 58px;
+  height: 190px;
+  min-height: 190px;
+  padding: 7px 5px;
+  display: block;
+  overflow: hidden;
+}
+.event-date {
+  position: absolute;
+  top: 7px;
+  right: 5px;
+  bottom: 7px;
+  width: 13px;
+  margin: 0;
+  display: block;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  line-height: 1.2;
+  white-space: normal;
+  overflow: hidden;
+}
+.event-date > span:first-child { display: inline; }
+.event-title {
+  position: absolute;
+  top: 7px;
+  right: 21px;
+  bottom: 7px;
+  left: 5px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  display: block;
+  overflow: hidden;
+  word-break: break-all;
+}
+.reveal-badge {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  writing-mode: horizontal-tb;
+  white-space: nowrap;
+  font-size: 8px;
+}
+.event-card.is-hidden-answer .event-date { right: 5px; }
+@media(max-width:700px) {
+  .event-card { width: 58px; height: 190px; }
+}
