@@ -48,14 +48,41 @@ function render(){
  canvas.style.width=width+"px";
  const ticks=axisTicks(min,max);axis.innerHTML='<div class="axis-line"></div>'+ticks.map(y=>'<div class="axis-tick" style="left:'+position(y,minC,maxC,innerWidth)+'px"><i></i><span>'+(y<0?"紀元前"+Math.abs(y):y===0?"紀元":y)+"</span></div>").join("");
  const groups=[...new Set(events.map(e=>e.region||"その他"))].sort((a,b)=>{const order={"日本":0,"世界":1,"その他":2};return (order[a]??3)-(order[b]??3)||a.localeCompare(b,"ja")});
+ const TRACKS=3,TRACK_H=112,LANE_PAD=12,CLUSTER_GAP=12;
  lanesEl.innerHTML=groups.map(group=>{
    const items=events.filter(e=>(e.region||"その他")===group).sort((a,b)=>Number(a.year)-Number(b.year));
-   const tracks=[];
-   const placed=items.map(e=>{const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-CARD_W,x-CARD_W/2));let row=tracks.findIndex(end=>left>=end+GAP);if(row<0)row=tracks.length;tracks[row]=left+CARD_W;return {e,left,row}});
-   const height=Math.max(1,tracks.length)* (CARD_H+18)+22;
-   return '<section class="lane" style="height:'+height+'px"><h3 class="lane-label">'+esc(group)+'</h3><div class="lane-rule"></div>'+placed.map(({e,left,row})=>'<article class="event-card" data-event-id="'+esc(e.id)+'" style="left:'+left+'px;top:'+(12+row*(CARD_H+18))+'px"><div class="event-date">'+(mode==="blank-year"?'<span class="answer">年代は？</span>':esc(yearText(e)))+'</div><h4 class="event-title">'+(mode==="blank-title"?'<span class="answer">この出来事は？</span>':esc(e.title))+'</h4>'+(e.description&&mode!=="blank-title"?'<p class="event-description">'+esc(e.description)+'</p>':"")+'<div class="event-meta">'+(e.period?'<span class="tag period-tag">'+esc(e.period)+'</span>':"")+(e.category?'<span class="tag">'+esc(e.category)+'</span>':"")+'</div>'+(mode!=="normal"?'<button class="reveal-button" type="button" data-reveal="'+esc(e.id)+'">答えを見る</button>':"")+'</article>').join("")+'</section>';
+   const tracks=Array.from({length:TRACKS},()=>({end:LEFT_PAD,clusters:[]}));
+   for(const e of items){
+     const x=position(e.year,minC,maxC,innerWidth),left=Math.max(LEFT_PAD,Math.min(width-RIGHT_PAD-190,x-95));
+     let row=tracks.findIndex(t=>left>=t.end+CLUSTER_GAP);
+     if(row>=0){
+       tracks[row].clusters.push({left,events:[e]});
+       tracks[row].end=left+190;
+     }else{
+       // If all three rows are occupied, fold the event into the nearest existing cluster.
+       let best=null,bestDistance=Infinity;
+       tracks.forEach((track,r)=>track.clusters.forEach(cluster=>{
+         const distance=Math.abs(cluster.left-left);
+         if(distance<bestDistance){bestDistance=distance;best={track,cluster,row:r}}
+       }));
+       if(best)best.cluster.events.push(e);
+       else {tracks[0].clusters.push({left,events:[e]});tracks[0].end=left+190}
+     }
+   }
+   const cards=tracks.flatMap((track,row)=>track.clusters.map(cluster=>{
+     const list=cluster.events;
+     const first=list[0],hidden=list.slice(1);
+     const date=mode==="blank-year"?"年代は？":yearText(first);
+     const title=mode==="blank-title"?"この出来事は？":first.title;
+     const extra=hidden.length?'<div class="cluster-extra" hidden>'+hidden.map(e=>'<div class="cluster-event"><span>'+(mode==="blank-year"?"年代は？":esc(yearText(e)))+'</span><strong>'+(mode==="blank-title"?"この出来事は？":esc(e.title))+'</strong>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div>').join("")+'</div><button class="cluster-toggle" type="button" aria-expanded="false">ほか '+hidden.length+' 件を表示</button>':"";
+     return '<article class="event-card'+(hidden.length?" has-cluster":"")+'" style="left:'+cluster.left+'px;top:'+(LANE_PAD+row*TRACK_H)+'px"><div class="event-date">'+esc(date)+'</div><h4 class="event-title">'+esc(title)+'</h4>'+(first.description&&mode!=="blank-title"?'<p class="event-description">'+esc(first.description)+'</p>':"")+'<div class="event-meta">'+(first.period?'<span class="tag period-tag">'+esc(first.period)+'</span>':"")+(first.category?'<span class="tag">'+esc(first.category)+'</span>':"")+'</div>'+extra+'</article>';
+   })).join("");
+   return '<section class="lane compact-lane" style="height:'+(LANE_PAD*2+TRACKS*TRACK_H)+'px"><h3 class="lane-label">'+esc(group)+'</h3><div class="lane-rule"></div>'+cards+'</section>';
  }).join("");
- lanesEl.querySelectorAll("[data-reveal]").forEach(button=>button.addEventListener("click",()=>{const e=events.find(item=>item.id===button.dataset.reveal),card=button.closest(".event-card");if(!e)return;if(mode==="blank-title")card.querySelector(".event-title").textContent=e.title;else card.querySelector(".event-date").textContent=yearText(e);button.remove()}));
+ lanesEl.querySelectorAll(".cluster-toggle").forEach(button=>button.addEventListener("click",()=>{
+   const details=button.previousElementSibling,expanded=button.getAttribute("aria-expanded")==="true";
+   details.hidden=expanded;button.setAttribute("aria-expanded",String(!expanded));button.textContent=expanded?"ほか "+details.children.length+" 件を表示":"閉じる";
+ }));
 }
 function setMode(next){mode=next;document.querySelectorAll(".mode-button").forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});render()}
 function setZoom(value){scale=Math.max(1,Math.min(3,Number(value)));zoom.value=String(scale);zoomLabel.textContent=Math.round(scale*100)+"%";render()}
