@@ -2,6 +2,36 @@ const DATA_URL="./data/events.json",KEY="history-timeline-user-events-v1";
 const $=s=>document.querySelector(s),scrollArea=$("#timeline-scroll"),canvas=$("#timeline-canvas"),axis=$("#axis"),lanesEl=$("#lanes"),search=$("#search"),period=$("#period-filter"),region=$("#region-filter"),count=$("#result-count"),empty=$("#empty-state"),zoom=$("#zoom"),zoomLabel=$("#zoom-label");
 let baseEvents=[],userEvents=[],mode="normal",scale=1.5;
 const CARD_W=210,CARD_H=104,GAP=14,LEFT_PAD=74,RIGHT_PAD=90,BASE_WIDTH=1900;
+/* Drag navigation: mouse drag on desktop, two-finger swipe on touch screens. */
+let mouseDrag=null,touchDragX=null,suppressClickUntil=0;
+scrollArea.addEventListener("mousedown",ev=>{
+ if(ev.button!==0||ev.target.closest("button,a,input,select,textarea"))return;
+ mouseDrag={x:ev.clientX,left:scrollArea.scrollLeft,moved:false};
+ scrollArea.classList.add("is-dragging");
+});
+window.addEventListener("mousemove",ev=>{
+ if(!mouseDrag)return;
+ const dx=ev.clientX-mouseDrag.x;
+ if(Math.abs(dx)>4)mouseDrag.moved=true;
+ if(mouseDrag.moved){scrollArea.scrollLeft=mouseDrag.left-dx;ev.preventDefault()}
+});
+window.addEventListener("mouseup",()=>{
+ if(!mouseDrag)return;
+ if(mouseDrag.moved)suppressClickUntil=Date.now()+180;
+ mouseDrag=null;scrollArea.classList.remove("is-dragging");
+});
+scrollArea.addEventListener("touchstart",ev=>{
+ if(ev.touches.length===2)touchDragX=(ev.touches[0].clientX+ev.touches[1].clientX)/2;
+},{passive:true});
+scrollArea.addEventListener("touchmove",ev=>{
+ if(ev.touches.length!==2||touchDragX===null)return;
+ const x=(ev.touches[0].clientX+ev.touches[1].clientX)/2;
+ scrollArea.scrollLeft-=x-touchDragX;touchDragX=x;ev.preventDefault();
+},{passive:false});
+scrollArea.addEventListener("touchend",ev=>{if(ev.touches.length<2)touchDragX=null},{passive:true});
+scrollArea.addEventListener("touchcancel",()=>{touchDragX=null},{passive:true});
+scrollArea.addEventListener("click",ev=>{if(Date.now()<suppressClickUntil){ev.preventDefault();ev.stopPropagation()}},true);
+
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const all=()=>[...baseEvents,...userEvents].filter(e=>Number.isFinite(Number(e.year))&&e.title).sort((a,b)=>Number(a.year)-Number(b.year)||String(a.title).localeCompare(String(b.title),"ja"));
 const coord=y=>Math.sign(y)*Math.log1p(Math.abs(y)/80);
