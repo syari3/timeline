@@ -1,7 +1,6 @@
 const DATA_URL="./data/events.json",KEY="history-timeline-user-events-v1";
 const $=s=>document.querySelector(s),scrollArea=$("#timeline-scroll"),canvas=$("#timeline-canvas"),axis=$("#axis"),lanesEl=$("#lanes"),search=$("#search"),period=$("#period-filter"),region=$("#region-filter"),count=$("#result-count"),empty=$("#empty-state"),zoom=$("#zoom"),zoomLabel=$("#zoom-label");
 let baseEvents=[],userEvents=[],mode="normal",scale=1.5;
-const CARD_W=170,CARD_H=92,GAP=10,LEFT_PAD=74,RIGHT_PAD=90,BASE_WIDTH=3000;
 /* Drag navigation: mouse drag on desktop, two-finger swipe on touch screens. */
 let mouseDrag=null,touchDragX=null,suppressClickUntil=0;
 scrollArea.addEventListener("mousedown",ev=>{
