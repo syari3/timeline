@@ -74,11 +74,17 @@ function render(){
      const first=list[0],hidden=list.slice(1);
      const date=mode==="blank-year"?"年代は？":yearText(first);
      const title=mode==="blank-title"?"この出来事は？":first.title;
-     const extra=hidden.length?'<div class="cluster-extra" hidden>'+hidden.map(e=>'<div class="cluster-event"><span>'+(mode==="blank-year"?"年代は？":esc(yearText(e)))+'</span><strong>'+(mode==="blank-title"?"この出来事は？":esc(e.title))+'</strong>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div>').join("")+'</div><button class="cluster-toggle" type="button" aria-expanded="false">ほか '+hidden.length+' 件を表示</button>':"";
-     return '<article class="event-card'+(hidden.length?" has-cluster":"")+'" style="left:'+cluster.left+'px;top:'+(LANE_PAD+row*TRACK_H)+'px"><div class="event-date">'+esc(date)+'</div><h4 class="event-title">'+esc(title)+'</h4>'+(first.description&&mode!=="blank-title"?'<p class="event-description">'+esc(first.description)+'</p>':"")+'<div class="event-meta">'+(first.period?'<span class="tag period-tag">'+esc(first.period)+'</span>':"")+(first.category?'<span class="tag">'+esc(first.category)+'</span>':"")+'</div>'+extra+'</article>';
+     const extra=hidden.length?'<div class="cluster-extra" hidden>'+hidden.map(e=>'<div class="cluster-event"><span class="cluster-date">'+(mode==="blank-year"?"年代は？":esc(yearText(e)))+'</span><strong class="cluster-title">'+(mode==="blank-title"?"この出来事は？":esc(e.title))+'</strong>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+(mode!=="normal"?'<button class="reveal-event" type="button" data-title="'+esc(e.title)+'" data-date="'+esc(yearText(e))+'">答えを見る</button>':"")+'</div>').join("")+'</div><button class="cluster-toggle" type="button" aria-expanded="false">ほか '+hidden.length+' 件を表示</button>':"";
+     return '<article class="event-card'+(hidden.length?" has-cluster":"")+'" style="left:'+cluster.left+'px;top:'+(LANE_PAD+row*TRACK_H)+'px"><div class="event-date">'+esc(date)+'</div><h4 class="event-title">'+esc(title)+'</h4>'+(first.description&&mode!=="blank-title"?'<p class="event-description">'+esc(first.description)+'</p>':"")+'<div class="event-meta">'+(first.period?'<span class="tag period-tag">'+esc(first.period)+'</span>':"")+(first.category?'<span class="tag">'+esc(first.category)+'</span>':"")+'</div>'+(mode!=="normal"?'<button class="reveal-event" type="button" data-title="'+esc(first.title)+'" data-date="'+esc(yearText(first))+'">答えを見る</button>':"")+extra+'</article>';
    })).join("");
    return '<section class="lane compact-lane" style="height:'+(LANE_PAD*2+TRACKS*TRACK_H)+'px"><h3 class="lane-label">'+esc(group)+'</h3><div class="lane-rule"></div>'+cards+'</section>';
  }).join("");
+ lanesEl.querySelectorAll(".reveal-event").forEach(button=>button.addEventListener("click",()=>{
+   const card=button.closest(".event-card,.cluster-event");
+   if(mode==="blank-title"){const title=card.querySelector(".event-title,.cluster-title");if(title)title.textContent=button.dataset.title}
+   else{const date=card.querySelector(".event-date,.cluster-date");if(date)date.textContent=button.dataset.date}
+   button.remove();
+ }));
  lanesEl.querySelectorAll(".cluster-toggle").forEach(button=>button.addEventListener("click",()=>{
    const details=button.previousElementSibling,expanded=button.getAttribute("aria-expanded")==="true";
    details.hidden=expanded;button.setAttribute("aria-expanded",String(!expanded));button.textContent=expanded?"ほか "+details.children.length+" 件を表示":"閉じる";
