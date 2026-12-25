@@ -47,7 +47,7 @@ function yearText(e){return e.dateLabel|| (Number(e.year)<0?"紀元前"+Math.abs
 function axisTicks(min,max){const candidates=[-10000,-5000,-3000,-2000,-1000,-500,-300,-100,0,100,200,300,500,700,1000,1200,1400,1600,1700,1800,1900,1950,2000,2020];return candidates.filter(y=>y>=min&&y<=max)}
 function position(year,minC,maxC,width){return LEFT_PAD+(coord(Number(year))-minC)/(maxC-minC)*width}
 // 定数をスリムなカードサイズに合わせる
-const CARD_W = 58, CARD_H = 190, GAP = 8, LEFT_PAD = 74, RIGHT_PAD = 90, BASE_WIDTH = 3000;
+const CARD_W = 42, CARD_H = 190, GAP = 10, LEFT_PAD = 74, RIGHT_PAD = 90, BASE_WIDTH = 3000;
 let selectedEventId = null;
 
 // 詳細パネルをHTMLに自動挿入する（index.htmlを編集しなくても動くように）
@@ -92,7 +92,7 @@ function render() {
   }
 
   const years = events.map(e => Number(e.year)), min = Math.min(...years), max = Math.max(...years);
-  const minC = coord(min), maxC = coord(max === min ? max + 1 : max), innerWidth = BASE_WIDTH * scale, width = innerWidth + LEFT_PAD + RIGHT_PAD;
+  const minC = coord(min), maxC = coord(max === min ? max + 1 : max), innerWidth = BASE_WIDTH * scale; let width = innerWidth + LEFT_PAD + RIGHT_PAD;
   canvas.style.width = width + "px";
 
   const ticks = axisTicks(min, max);
@@ -103,30 +103,24 @@ function render() {
     return (order[a] ?? 3) - (order[b] ?? 3) || a.localeCompare(b, "ja");
   });
 
-  const TRACK_H = CARD_H + 8, LANE_PAD = 12;
+  const TRACK_H = CARD_H + 12, LANE_PAD = 12;
+  let contentRight = width - RIGHT_PAD;
 
   lanesEl.innerHTML = groups.map((group, gIdx) => {
     const items = events.filter(e => (e.region || "その他") === group).sort((a, b) => Number(a.year) - Number(b.year));
-    const tracks = []; // 各段の右端座標（endX）を保持する配列
+    const trackEnds = [-Infinity, -Infinity];
     const placed = [];
 
     for (const e of items) {
-      // カードの左端を正確な年代位置に合わせる（右端はみ出しのみ防止）
-      const x = position(e.year, minC, maxC, innerWidth);
-      const left = Math.max(LEFT_PAD, Math.min(width - RIGHT_PAD - CARD_W, x));
-
-      // 重ならない最初の段を探す
-      let row = tracks.findIndex(endX => left >= endX + GAP);
-      if (row === -1) {
-        row = tracks.length;
-        tracks.push(left + CARD_W);
-      } else {
-        tracks[row] = left + CARD_W;
-      }
+      const naturalX = Math.max(LEFT_PAD, position(e.year, minC, maxC, innerWidth));
+      const row = trackEnds[0] <= trackEnds[1] ? 0 : 1;
+      const left = Math.max(naturalX, trackEnds[row] + GAP);
+      trackEnds[row] = left + CARD_W;
+      contentRight = Math.max(contentRight, left + CARD_W + RIGHT_PAD);
       placed.push({ event: e, left, row });
     }
 
-    const rowCount = Math.max(1, tracks.length);
+    const rowCount = Math.min(2, Math.max(1, items.length));
     const cards = placed.map(({ event: e, left, row }, idx) => {
       const uid = e.id || e.title + e.year;
       const isHiddenMode = mode !== "normal";
@@ -134,20 +128,19 @@ function render() {
       const title = mode === "blank-title" ? "この出来事は？" : e.title;
       const selectedClass = selectedEventId === uid ? " is-selected" : "";
       const hiddenClass = isHiddenMode ? " is-hidden-answer" : "";
-
       return `<article class="event-card${selectedClass}${hiddenClass}" data-group="${gIdx}" data-idx="${idx}" style="left:${left}px;top:${LANE_PAD + row * TRACK_H}px">
-        <div class="event-date">
-          <span>${esc(date)}</span>
-          ${isHiddenMode ? '<span class="reveal-badge">タップで表示</span>' : ""}
-        </div>
+        <div class="event-date"><span>${esc(date)}</span></div>
         <h4 class="event-title">${esc(title)}</h4>
+        ${isHiddenMode ? '<span class="reveal-badge">答え</span>' : ""}
       </article>`;
     }).join("");
 
-    // 実際の段数に合わせてレーンの高さを自動調整
     const laneHeight = LANE_PAD * 2 + rowCount * TRACK_H;
     return `<section class="lane" style="height:${laneHeight}px"><h3 class="lane-label">${esc(group)}</h3><div class="lane-rule"></div>${cards}</section>`;
   }).join("");
+
+  width = Math.max(width, contentRight);
+  canvas.style.width = width + "px";
 
   // カードクリック時の処理（学習モードなら答え表示、通常時は詳細パネル表示）
   const groupedItems = groups.map(g => events.filter(e => (e.region || "その他") === g).sort((a, b) => Number(a.year) - Number(b.year)));
